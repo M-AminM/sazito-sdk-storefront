@@ -1,0 +1,458 @@
+diff --git a/README.md b/README.md
+index aa37aa9..3cbb6a7 100644
+--- a/README.md
++++ b/README.md
+@@ -198,6 +198,12 @@ const sazito = createSazitoClient({
+ | `customFetchApi` | `typeof fetch` | No | Override fetch implementation |
+ | `debug` | `boolean` | No | Enables SDK debug logging |
+ 
++For Next.js deployments that route browser checkout traffic through their own
++server, use `createSameOriginFetch('/api/sazito-checkout')` as `customFetchApi`
++with the [same-origin Route Handler example](https://developers.sazito.com/docs/guides/checkout#same-origin-transport).
++See [Get a storefront API key](https://developers.sazito.com/docs/getting-started/configuration#get-a-storefront-api-key)
++for the admin panel steps.
++
+ ## Per-Request Overrides
+ 
+ Any API call can receive `RequestOptions`:
+diff --git a/docs/content/docs/getting-started/configuration.mdx b/docs/content/docs/getting-started/configuration.mdx
+index 4f9a77b..f2f5696 100644
+--- a/docs/content/docs/getting-started/configuration.mdx
++++ b/docs/content/docs/getting-started/configuration.mdx
+@@ -3,6 +3,16 @@ title: Configuration
+ description: Configure the API key, retries, timeout, cache policy, and debugging.
+ ---
+ 
++## Get a storefront API key
++
++1. Open the store admin and go to **Settings → Developers → Client SDK key** (`تنظیمات → توسعه‌دهندگان → کلید Client SDK`).
++2. Choose **Create Client SDK key** (`ساخت کلید Client SDK`), give it a name, and submit the form.
++3. Copy the full key from the result dialog. The key list can display a prefix, which cannot authenticate SDK requests.
++
++If the tab is missing, check with the store owner or Sazito support whether Client SDK access is active for the store. Use the Client SDK key for the storefront client. The Admin API tab issues a different key.
++
++For Next.js server calls, set `SAZITO_STOREFRONT_API_KEY` without a `NEXT_PUBLIC_` prefix. Existing applications can read `SAZITO_API_KEY` as a fallback during migration. Environment variable names belong to the application. The SDK receives the value through the `apiKey` option.
++
+ ## Client configuration
+ 
+ ```ts
+@@ -10,7 +20,7 @@ import { createSazitoClient } from '@sazito/client-sdk';
+ 
+ const client = createSazitoClient({
+   domain: 'mystore.sazito.com',
+-  apiKey: 'YOUR_SAZITO_API_KEY',
++  apiKey: process.env.SAZITO_STOREFRONT_API_KEY,
+   timeout: 30000,
+   debug: false,
+   retry: {
+@@ -36,7 +46,7 @@ const client = createSazitoClient({
+ | Field | Type | Required | Notes |
+ | --- | --- | --- | --- |
+ | `domain` | `string` | Yes | Store domain without protocol |
+-| `apiKey` | `string` | No | Sazito API key |
++| `apiKey` | `string` | No | Storefront Client SDK key |
+ | `paymentsBasePath` | `string` | No | Payments path override for custom deployments |
+ | `timeout` | `number` | No | Global request timeout in ms |
+ | `customFetchApi` | `typeof fetch` | No | Override runtime fetch implementation |
+diff --git a/docs/content/docs/guides/checkout.mdx b/docs/content/docs/guides/checkout.mdx
+index 7b5f1f2..1f7f86c 100644
+--- a/docs/content/docs/guides/checkout.mdx
++++ b/docs/content/docs/guides/checkout.mdx
+@@ -50,8 +50,12 @@ import '@sazito/checkout/styles.css';
+ ```bash
+ NEXT_PUBLIC_SAZITO_DOMAIN=shop.example.com
+ SAZITO_STORE_DOMAIN=shop.example.com
++# Optional when the store requires a storefront Client SDK key:
++# SAZITO_STOREFRONT_API_KEY=your-storefront-key
+ ```
+ 
++Find the key in [Get a storefront API key](/docs/getting-started/configuration#get-a-storefront-api-key).
++
+ ### 2. Add the SDK provider
+ 
+ ```tsx
+@@ -61,7 +65,7 @@ SAZITO_STORE_DOMAIN=shop.example.com
+ import { createSazitoClient } from '@sazito/client-sdk';
+ import { SazitoProvider } from '@sazito/checkout/next';
+ 
+-const client = createSazitoClient({
++export const client = createSazitoClient({
+   domain: process.env.NEXT_PUBLIC_SAZITO_DOMAIN!,
+ });
+ 
+@@ -97,14 +101,56 @@ import { SazitoCheckoutPage } from '@sazito/checkout/next';
+ export default function CheckoutPage() {
+   return (
+     <SazitoCheckoutPage
+-      credentials={{ cart: { identifier: '<cart-identifier>' } }}
+       config={{ locale: 'fa', continueShoppingUrl: '/' }}
+     />
+   );
+ }
+ ```
+ 
+-Replace `<cart-identifier>` with the identifier created through `client.cart`.
++Use the same provider client to add the selected variant from the product page.
++The first successful add creates a guest cart. The browser SDK stores its
++credentials, which checkout can reuse after navigation or a reload. If the
++application already stores cart credentials, seed checkout through
++`credentials={{ cart: { identifier } }}`.
++
++```tsx
++// app/add-to-cart.tsx
++'use client';
++
++import { useState } from 'react';
++import { useRouter } from 'next/navigation';
++import { client } from './providers';
++
++export function AddToCart({ variantId, quantity }: { variantId: number; quantity: number }) {
++  const router = useRouter();
++  const [pending, setPending] = useState(false);
++  const [error, setError] = useState('');
++
++  async function add() {
++    setPending(true);
++    setError('');
++    try {
++      const result = await client.cart.addItem(variantId, quantity);
++      if (result.error) setError('افزودن به سبد انجام نشد.');
++      else router.push('/checkout');
++    } catch {
++      setError('افزودن به سبد انجام نشد.');
++    } finally {
++      setPending(false);
++    }
++  }
++
++  return (
++    <>
++      <button type="button" disabled={pending} onClick={add}>افزودن به سبد</button>
++      {error && <p role="alert">{error}</p>}
++    </>
++  );
++}
++```
++
++Pass the selected variant's ID from `products.get()` and the quantity selected
++by the shopper. [Cart reference](/docs/api-reference/cart#add-item)
+ 
+ ### 4. Add the payment callback route
+ 
+@@ -114,6 +160,9 @@ import { SazitoCheckout } from '@sazito/checkout/next/server';
+ 
+ export const { GET, POST } = SazitoCheckout({
+   domain: process.env.SAZITO_STORE_DOMAIN!,
++  apiKey: process.env.SAZITO_STOREFRONT_API_KEY?.trim()
++    || process.env.SAZITO_API_KEY?.trim()
++    || undefined,
+   checkoutPath: '/checkout',
+ }).handlers;
+ ```
+@@ -125,9 +174,122 @@ and shows the final result. Use a Route Handler here, not a Server Action.
+ 
+ ### 5. Test the flow
+ 
+-- Open `/checkout` and complete a test payment.
+-- Confirm the gateway return reaches the catch-all route.
+-- Confirm the browser returns to `/checkout` and displays the payment result.
++- Add an in-stock variant and reload `/checkout` to confirm the guest cart survives.
++- Exercise success, failure, and pending-then-success using the [mock payment scenarios](#test-the-return-flow-with-mock-data).
++- On a reachable HTTPS deployment, test your gateway's callback method and confirm it reaches the handler.
++- Confirm the callback and checkout share the browser-visible origin. A reverse proxy should preserve the public protocol and host because a successful return hands the result to checkout through tab-scoped storage.
++
++## Same-origin transport
++
++For a deployment where direct browser requests are blocked by CORS, configure
++the checkout client with `customFetchApi`. The SDK keeps its cart credentials
++and response handling. Your Next.js Route Handler sends the upstream request.
++
++```ts
++import { createSameOriginFetch, createSazitoClient } from '@sazito/client-sdk';
++
++export const client = createSazitoClient({
++  domain: process.env.NEXT_PUBLIC_SAZITO_DOMAIN!,
++  customFetchApi: createSameOriginFetch('/api/sazito-checkout'),
++});
++```
++
++Use this in the provider from step 2. A call to `POST /api/v2/carts` goes to
++`POST /api/sazito-checkout/api/v2/carts` in the browser. The adapter strips the
++storefront key header. The server sets the store domain and optional key from
++its environment. Keep the upstream origin fixed and forward only the specific
++checkout endpoints. Guest-cart and invoice credentials still belong to the
++shopper's own session.
++
++### Next.js Route Handler example
++
++The following handler forwards the operations used by the drop-in checkout.
++It preserves the upstream status and response payload for the SDK to interpret.
++The payment gateway callback in step 4 remains a separate route.
++
++```ts
++// app/api/sazito-checkout/[...path]/route.ts
++const upstream = "https://sdk.sazito.com";
++
++const checkoutRoutes = {
++  GET: [
++    /^\/api\/v2\/(?:general\/info|regions|carts\/0|shipping_methods)$/,
++    /^\/api\/v2\/shipping_addresses(?:\/\d+)?$/,
++    /^\/api\/v2\/invoices\/\d+\/applicable_shipping_methods$/,
++  ],
++  POST: [
++    /^\/api\/v2\/(?:carts|invoices|shipping_addresses|payments(?:\/list)?)$/,
++    /^\/api\/v2\/carts\/0\/(?:add_products_to_cart|update_products_in_cart|remove_products_from_cart)$/,
++    /^\/api\/v2\/invoices\/\d+\/(?:refresh|add_shipping_address|add_shipping_method|add_discount_code)$/,
++    /^\/api\/v2\/payments\/\d+\/process_payment_step$/,
++    /^\/api\/v1\/pinch\/order$/,
++  ],
++};
++
++const noCache = { "Cache-Control": "no-store" };
++
++async function forward(request: Request, { params }: RouteContext<"/api/sazito-checkout/[...path]">) {
++  const method = request.method;
++  const { path } = await params;
++  const pathname = `/${path.join("/")}`;
++  if ((method !== "GET" && method !== "POST") || !checkoutRoutes[method].some(route => route.test(pathname))) {
++    return Response.json({ message: "Unknown checkout endpoint" }, { status: 404, headers: noCache });
++  }
++
++  const requestUrl = new URL(request.url);
++  const origin = request.headers.get("origin");
++  const browserSite = request.headers.get("sec-fetch-site");
++  if (browserSite ? !["same-origin", "none"].includes(browserSite) : origin && origin !== requestUrl.origin) {
++    return Response.json({ message: "Invalid checkout origin" }, { status: 403, headers: noCache });
++  }
++
++  const domain = process.env.SAZITO_STORE_DOMAIN?.trim();
++  if (!domain) {
++    return Response.json({ message: "Checkout is unavailable" }, { status: 503, headers: noCache });
++  }
++
++  const url = new URL(upstream);
++  url.pathname = pathname;
++  url.search = requestUrl.search;
++  const headers = new Headers({ "x-domain": domain });
++  const apiKey = process.env.SAZITO_STOREFRONT_API_KEY?.trim()
++    || process.env.SAZITO_API_KEY?.trim();
++  if (apiKey) headers.set("Sazito-API-Key", apiKey);
++  for (const name of ["authorization", "content-type"]) {
++    const value = request.headers.get(name);
++    if (value) headers.set(name, value);
++  }
++
++  try {
++    const init = {
++      method,
++      headers,
++      body: method === "POST" ? request.body : undefined,
++      duplex: "half",
++      redirect: "error" as const,
++      cache: "no-store" as const,
++      signal: AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]),
++    };
++    const result = await fetch(url, init);
++    const responseHeaders = new Headers(noCache);
++    const contentType = result.headers.get("content-type");
++    if (contentType?.includes("json") || contentType?.startsWith("text/plain")) {
++      responseHeaders.set("Content-Type", contentType);
++      return new Response(result.body, { status: result.status, headers: responseHeaders });
++    }
++    await result.body?.cancel();
++    if (result.status === 204 || result.status === 205) return new Response(null, { status: result.status, headers: responseHeaders });
++    return Response.json({ message: "Unexpected Sazito response" }, {
++      status: result.ok ? 502 : result.status, headers: noCache,
++    });
++  } catch {
++    return Response.json({ message: "Could not reach Sazito checkout" }, { status: 502, headers: noCache });
++  }
++}
++
++export const GET = forward;
++export const POST = forward;
++```
+ 
+ ## Props reference
+ 
+diff --git a/docs/content/docs/guides/nextjs.mdx b/docs/content/docs/guides/nextjs.mdx
+index e4e14be..32dab7a 100644
+--- a/docs/content/docs/guides/nextjs.mdx
++++ b/docs/content/docs/guides/nextjs.mdx
+@@ -29,6 +29,9 @@ import { createSazitoClient } from '@sazito/client-sdk';
+ export function getSazitoServerClient() {
+   return createSazitoClient({
+     domain: process.env.SAZITO_STORE_DOMAIN!,
++    apiKey: process.env.SAZITO_STOREFRONT_API_KEY?.trim()
++      || process.env.SAZITO_API_KEY?.trim()
++      || undefined,
+     timeout: 15000,
+   });
+ }
+@@ -205,3 +208,49 @@ redirects to the checkout result. See the
+ - Use Server Components for initial page payload and SEO-critical data.
+ - Use Server Actions for authenticated writes and sensitive flows.
+ - Always branch on `res.error` before using `res.data`.
++
++## Catalog and managed pages
++
++Build home-page cards from `products.list().data.items`. Use `products.get(slugOrPath)` on the detail page for the full gallery, description, taxonomy, and variant SKUs. Keep product-enabled and variant stock states distinct. Add the selected variant ID and quantity to the cart. Render an empty state for a successful empty list and a retry state for a failed request. [Products](/docs/api-reference/products)
++
++Keep filters and page numbers in the URL so shared links reproduce the same view. Pass `page`, `pageSize`, and category IDs to `products.list()` for server-side pagination. The list API caps each page at 100 items. `products.search()` forwards pagination but does not forward product-list category and price filters. Design the search UI around that contract. [Product list and search](/docs/api-reference/products#list)
++
++| Page | SDK calls |
++| --- | --- |
++| Homepage and store information | `products.list()` and `general.getInfo()` in parallel |
++| Product details | `products.get(slugOrPath)` |
++| Product category | `entityRoutes.resolve(fullPath)` then `products.list({ categories: entityId })` for `product_category` |
++| About, contact, and policy pages | `cms.getPage(fullPath)` |
++| Blog | `cms.listBlogPosts()` and `cms.getBlogPost(fullPath)` |
++| Header navigation | `menu.getHeaderMenu()`, including nested children |
++
++For a shared content route, resolve the full path and branch on `entityType` before accessing entity-specific fields. Use a 404 for an unknown route and a retry state for a temporary API error. Sanitize CMS HTML before rendering it as HTML. [Entity Routes](/docs/api-reference/entity-routes#resolve) · [CMS](/docs/api-reference/cms) · [Menu](/docs/api-reference/menu#get-header-menu)
++
++```ts
++// Run on the server after reading and validating the page number from the URL.
++export async function loadCategory(path: string, page: number) {
++  const client = getSazitoServerClient();
++  const route = await client.entityRoutes.resolve(path);
++  if (route.error) return { error: route.error };
++  if (route.data.entityType !== 'product_category') return { notFound: true as const };
++
++  const products = await client.products.list({
++    categories: route.data.entityId,
++    page,
++    pageSize: 24,
++    sort: 'newest',
++  });
++  if (products.error) return { error: products.error };
++
++  return {
++    category: route.data.entity,
++    items: products.data.items,
++    hasNextPage: page * 24 < products.data.total,
++  };
++}
++```
++
++Render the next-page link with the same category path and filters, changing
++only the page number. Show a temporary error when the returned error is a
++network failure. A successful response with no items is an empty category
++or an out-of-range page.
+diff --git a/docs/content/docs/guides/troubleshooting.mdx b/docs/content/docs/guides/troubleshooting.mdx
+index ed8468b..6940a2c 100644
+--- a/docs/content/docs/guides/troubleshooting.mdx
++++ b/docs/content/docs/guides/troubleshooting.mdx
+@@ -33,6 +33,25 @@ if (res.error?.type === 'network') {
+ - Call `setAuthToken` before methods that require authentication.
+ - Pass the raw JWT, without a `Bearer` prefix.
+ 
++## Checkout CORS errors
++
++In the browser's Network panel, check the `OPTIONS` preflight separately from
++the cart `POST`. A failed preflight prevents the browser from sending the
++`POST`. A `401` on the actual `POST` indicates an authentication problem with
++that request.
++
++```bash
++curl -i -X OPTIONS 'https://sdk.sazito.com/api/v2/carts' \
++  -H 'Origin: http://localhost:3000' \
++  -H 'Access-Control-Request-Method: POST' \
++  -H 'Access-Control-Request-Headers: content-type,x-domain'
++```
++
++Use the origin and headers shown by your browser. For direct requests, the
++preflight needs a successful response that permits that origin, method, and
++headers. If the browser origin is rejected, use the
++[same-origin checkout transport](/docs/guides/checkout#same-origin-transport).
++
+ ## Debug mode
+ 
+ Enable `debug: true` on both the SDK client and checkout config to print the
+diff --git a/src/core/same-origin-fetch.ts b/src/core/same-origin-fetch.ts
+new file mode 100644
+index 0000000..6c61ca1
+--- /dev/null
++++ b/src/core/same-origin-fetch.ts
+@@ -0,0 +1,26 @@
++const sdkOrigin = 'https://sdk.sazito.com';
++
++/**
++ * Send SDK requests through a same-origin browser route. The application
++ * supplies a server handler that forwards supported operations to Sazito.
++ */
++export function createSameOriginFetch(prefix: string, fetchApi: typeof fetch = globalThis.fetch): typeof fetch {
++  if (!/^\/(?:[\w-]+\/)*[\w-]+\/?$/.test(prefix)) {
++    throw new TypeError('Use a same-origin path prefix such as /api/sazito-checkout.');
++  }
++  const basePath = prefix.replace(/\/$/, '');
++
++  return async (input, init) => {
++    const request = input instanceof Request ? input : undefined;
++    const url = new URL(request?.url ?? String(input));
++    if (url.origin !== sdkOrigin || url.username || url.password || !url.pathname.startsWith('/api/')) {
++      throw new TypeError('Expected a Sazito SDK API URL.');
++    }
++
++    const path = `${basePath}${url.pathname}${url.search}`;
++    const headers = new Headers(init?.headers ?? request?.headers);
++    headers.delete('Sazito-API-Key');
++    const destination = request ? new Request(new URL(path, globalThis.location.origin), request) : path;
++    return fetchApi.call(globalThis, destination, { ...init, headers, mode: 'same-origin' });
++  };
++}
+diff --git a/src/index.ts b/src/index.ts
+index f87f677..dcaf161 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -5,6 +5,7 @@
+ 
+ // Main client
+ export { SazitoClient, createSazitoClient } from './core/client';
++export { createSameOriginFetch } from './core/same-origin-fetch';
+ 
+ // Configuration
+ export type { SazitoConfig, CacheConfig, RetryConfig } from './core/config';
+diff --git a/test/http-config.test.mjs b/test/http-config.test.mjs
+index c20d4ba..b1e55c4 100644
+--- a/test/http-config.test.mjs
++++ b/test/http-config.test.mjs
+@@ -1,6 +1,37 @@
+ import assert from 'node:assert/strict';
+ import test from 'node:test';
+-import { createSazitoClient, images } from '../dist/index.mjs';
++import { createSameOriginFetch, createSazitoClient, images } from '../dist/index.mjs';
++
++test('same-origin transport preserves SDK cart requests and strips the server API key', async () => {
++  const requests = [];
++  const client = createSazitoClient({
++    domain: 'shop.example.com',
++    apiKey: 'test-server-key',
++    customFetchApi: createSameOriginFetch('/api/sazito-checkout/', async (url, init) => {
++      requests.push({ url, ...init });
++      return Response.json({ cart: { id: 1, unique_identifier: 'guest-id', cart_products: [] } });
++    }),
++  });
++
++  assert.equal((await client.cart.addItem(42, 2)).data.identifier, 'guest-id');
++  await client.cart.get();
++  assert.equal(requests[0].url, '/api/sazito-checkout/api/v2/carts');
++  assert.equal(requests[0].method, 'POST');
++  assert.equal(requests[0].mode, 'same-origin');
++  assert.deepEqual(JSON.parse(requests[0].body), { product_variants: [{ id: 42, count: 2 }] });
++  assert.equal(requests[1].url, '/api/sazito-checkout/api/v2/carts/0?identifier=guest-id');
++  for (const request of requests) assert.equal(request.headers.has('Sazito-API-Key'), false);
++});
++
++test('same-origin transport rejects external prefixes and unexpected source URLs', async () => {
++  const fetchApi = async () => assert.fail('Unexpected network call');
++  for (const prefix of ['https://example.com/api', '//example.com', '/api/../other', '/api?q=1']) {
++    assert.throws(() => createSameOriginFetch(prefix, fetchApi), TypeError);
++  }
++  const transport = createSameOriginFetch('/api/sazito-checkout', fetchApi);
++  await assert.rejects(transport('https://example.com/api/v2/carts'), TypeError);
++  await assert.rejects(transport('https://sdk.sazito.com/not-an-api'), TypeError);
++});
+ 
+ function captureClient(config = {}) {
+   const requests = [];
