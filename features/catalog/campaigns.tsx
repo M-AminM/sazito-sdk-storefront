@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/storefront/product-media";
 import { Button } from "@/components/ui/button";
@@ -17,12 +18,17 @@ export function Campaigns({ onBrowse }: { onBrowse: (group: CatalogGroup) => voi
   return <>
     <section className="shell training-collections" id="campaigns" aria-labelledby="campaigns-title">
       <div className="section-heading"><h2 id="campaigns-title">کالکشن خودت را پیدا کن.</h2><a className="underlined-link" href="#collection">همه محصولات</a></div>
-      <div className="training-grid">{collections.map(tile => <button type="button" className="training-tile" key={tile.title} onClick={() => onBrowse(tile.group)}>
-        <span className="training-photo"><Image src={tile.image} alt="" fill unoptimized sizes="(max-width: 600px) 70vw, 25vw" /></span>
-        <span className="training-caption"><strong>{tile.title}</strong><span>{tile.subtitle}</span>
-          <span className="tile-link">خرید کن<Icon name="arrow" size={16} /></span>
-        </span>
-      </button>)}</div>
+      <div className="training-grid">{collections.map(tile => {
+        const content = <>
+          <span className="training-photo"><Image src={tile.image} alt="" fill unoptimized sizes="(max-width: 600px) 70vw, 25vw" /></span>
+          <span className="training-caption"><strong>{tile.title}</strong><span>{tile.subtitle}</span>
+            <span className="tile-link">خرید کن<Icon name="arrow" size={16} /></span>
+          </span>
+        </>;
+        return tile.group === "sale"
+          ? <Link className="training-tile" href="/offers" key={tile.title}>{content}</Link>
+          : <button type="button" className="training-tile" key={tile.title} onClick={() => onBrowse(tile.group)}>{content}</button>;
+      })}</div>
     </section>
     <section className="secondary-campaign" aria-labelledby="everyday-title">
       <Image src="/images/training-campaign.webp" alt="پوشاک ورزشی برای تمرین روزانه" fill unoptimized sizes="100vw" />

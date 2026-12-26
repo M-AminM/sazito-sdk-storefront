@@ -1,6 +1,7 @@
 "use client";
 
 import type { MenuItem } from "@sazito/client-sdk";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/storefront/product-media";
 import { StoreFooter, StoreHeader } from "@/components/storefront/store-chrome";
@@ -131,7 +132,7 @@ export function Shop({ products, menu, storeUrl, newsletterUrl, categories = [],
 
   return <>
     <a className="skip-link" href="#collection">رفتن به محصولات</a>
-    <StoreHeader homepage menu={menu} onShop={() => browse()} onOffers={() => browse("sale")} />
+    <StoreHeader homepage menu={menu} onShop={() => browse()} />
     <main className="retail-home">
       <Hero onBrowse={browse} />
       <section className="shell collection" id="collection" aria-labelledby="collection-title">
@@ -208,7 +209,11 @@ export function Shop({ products, menu, storeUrl, newsletterUrl, categories = [],
             <p>فیلترها یا عبارت جستجو را تغییر بده.</p>
             <Button className="underlined-link" variant="link" onClick={() => browse()}>نمایش همه محصولات<Icon name="arrow" size={17} /></Button>
           </div>}
-        {!invalidPrice && !pending && !catalogError && (pages > 1 || page > 1) && <nav className="content-pagination catalog-pagination" aria-label="صفحه‌بندی محصولات">
+        {!pending && chips.length === 0 && <Link className="primary-button more-link" href="/new-arrivals"
+          onNavigate={() => rememberCatalogPosition(railRef.current)}>
+          مشاهدهٔ همه تازه رسیده‌ها<Icon name="arrow" size={18} />
+        </Link>}
+        {!invalidPrice && !pending && !catalogError && chips.length > 0 && (pages > 1 || page > 1) && <nav className="content-pagination catalog-pagination" aria-label="صفحه‌بندی محصولات">
           <Button variant="outline" type="button" disabled={page <= 1} onClick={() => { update({ page: page - 1 }); resetRail(); goToCollection(); }}>صفحهٔ قبل</Button>
           <span>صفحهٔ {number.format(page)} از {number.format(Math.max(pages, 1))}</span>
           <Button variant="outline" type="button" disabled={page >= pages} onClick={() => { update({ page: page + 1 }); resetRail(); goToCollection(); }}>صفحهٔ بعد</Button>

@@ -15,9 +15,9 @@ import { BrandMark, Icon } from "./product-media";
 
 const storeName = "پالس";
 
-export function StoreHeader({ favoritesActive = false, onShop, onOffers, homepage = false, menu = [] }: {
+export function StoreHeader({ favoritesActive = false, offersActive = false, onShop, homepage = false, menu = [] }: {
   menu?: MenuItem[]; homepage?: boolean;
-  favoritesActive?: boolean; onShop?: () => void; onOffers?: () => void;
+  favoritesActive?: boolean; offersActive?: boolean; onShop?: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [megaState, setMegaOpen] = useState<boolean | "hover">(false);
@@ -60,7 +60,7 @@ export function StoreHeader({ favoritesActive = false, onShop, onOffers, homepag
           </div> : onShop ? <button onClick={onShop}>همه محصولات</button> : <Link href="/#collection">همه محصولات</Link>}
           {!panelMenu && (homepage && onShop ? <button onClick={onShop}>جدیدترین‌ها</button> : <Link href="/#collection">جدیدترین‌ها</Link>)}
           {!panelMenu && <Link href="/#campaigns">کالکشن‌ها</Link>}
-          {!panelMenu && (onOffers ? <button className="nav-sale" onClick={onOffers}>پیشنهادهای ویژه</button> : <Link className="nav-sale" href="/#collection">پیشنهادهای ویژه</Link>)}
+          <Link className="nav-sale" href="/offers" aria-current={offersActive ? "page" : undefined}>پیشنهادهای ویژه</Link>
           <Link href="/blog">وبلاگ</Link>
         </nav>
         <Link className="brand" href="/" aria-label={`${storeName}، صفحه اصلی`}><BrandMark /><bdi>{storeName}</bdi></Link>
@@ -86,6 +86,7 @@ export function StoreHeader({ favoritesActive = false, onShop, onOffers, homepag
           <Link onClick={() => setMenuOpen(false)} href="/#campaigns">کالکشن‌ها</Link>
           <a onClick={() => setMenuOpen(false)} href="#footer-help">راهنمای خرید</a>
         </>}
+        <Link className="nav-sale" onClick={() => setMenuOpen(false)} href="/offers" aria-current={offersActive ? "page" : undefined}>پیشنهادهای ویژه</Link>
         <Link onClick={() => setMenuOpen(false)} href="/#shopping-tools">ابزارهای خرید</Link>
         <Link onClick={() => setMenuOpen(false)} href="/blog">وبلاگ</Link>
       </nav>}

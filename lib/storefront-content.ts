@@ -63,7 +63,7 @@ export async function getStoreMenu(client = createStorefrontClient()): Promise<M
     return items.flatMap(item => {
       const url = storefrontHref(item.url);
       const children = normalizeMenu(item.children);
-      if (url && /^\/blog(?:[/?#]|$)/.test(url)) return children;
+      if (url && (/^\/blog(?:[/?#]|$)/.test(url) || /^\/offers(?:[?#]|\/?$)/.test(url))) return children;
       const name = item.name.trim();
       return name && ((url && url !== "#") || children.length)
         ? [{ name, url: url === "#" ? "" : url ?? "", children }]
