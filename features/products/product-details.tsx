@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Heart, RotateCcw, Truck } from "lucide-react";
+import { Heart, RotateCcw, Ruler, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { toggleFavorite, useFavorites } from "@/features/catalog/favorites";
+import { ShopDialogContent } from "@/features/catalog/shop-dialog";
 import { SizeFinder } from "@/features/catalog/size-finder";
 import { useCart } from "@/features/checkout/checkout-provider";
 import { Icon, ProductPhoto } from "@/components/storefront/product-media";
@@ -84,10 +85,9 @@ export function ProductDetails({ product, storeUrl, reviewSummary, reviews }: {
           <p className="detail-intro">{product.description ? product.description.slice(0, 230) + (product.description.length > 230 ? "…" : "") : "جزئیات این انتخاب را بررسی کنید و مدل دلخواهتان را پیدا کنید."}</p>
           <Dialog>
             <DialogTrigger asChild><Button variant="outline" className="shop-pill">سایزیاب</Button></DialogTrigger>
-            <DialogContent dir="rtl" className="shop-dialog">
-              <DialogHeader><DialogTitle>سایزیاب</DialogTitle><DialogDescription>با قد، وزن و فیت دلخواه</DialogDescription></DialogHeader>
+            <ShopDialogContent title="سایزیاب" description="با قد، وزن و فیت دلخواه" icon={Ruler}>
               <SizeFinder />
-            </DialogContent>
+            </ShopDialogContent>
           </Dialog>
           <VariantOptions variants={product.variants} selectedIndex={variantIndex} disabled={addingToCart} select={selectVariant} />
           <div className="detail-purchase">

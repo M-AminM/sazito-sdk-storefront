@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -14,10 +14,11 @@ function measurement(value: FormDataEntryValue | null) {
 }
 
 export function SizeFinder({ onBrowse }: { onBrowse?: () => void }) {
+  const errorId = useId();
   const [fit, setFit] = useState(1);
   const [size, setSize] = useState("");
   const [invalid, setInvalid] = useState(false);
-  return <form className="shop-stack" onChange={() => { setSize(""); setInvalid(false); }} onSubmit={event => {
+  return <form className="shop-stack shop-size-form" onChange={() => { setSize(""); setInvalid(false); }} onSubmit={event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const height = measurement(form.get("height"));
@@ -30,16 +31,20 @@ export function SizeFinder({ onBrowse }: { onBrowse?: () => void }) {
     setSize(sizes[Math.max(0, Math.min(5, index))]);
     setInvalid(false);
   }}>
-    <label className="shop-stack">قد (سانتی‌متر)<Input name="height" inputMode="decimal" required maxLength={6} /></label>
-    <label className="shop-stack">وزن (کیلوگرم)<Input name="weight" inputMode="decimal" required maxLength={6} /></label>
-    <fieldset className="shop-stack">
+    <div className="shop-size-measurements">
+      <label>قد (سانتی‌متر)<Input name="height" inputMode="decimal" placeholder="۱۷۵" required maxLength={6}
+        aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined} /></label>
+      <label>وزن (کیلوگرم)<Input name="weight" inputMode="decimal" placeholder="۷۰" required maxLength={6}
+        aria-invalid={invalid} aria-describedby={invalid ? errorId : undefined} /></label>
+    </div>
+    {invalid && <p id={errorId} className="shop-error" role="alert">قد را بین ۱۴۰ تا ۲۱۵ و وزن را بین ۳۵ تا ۱۸۰ وارد کنید.</p>}
+    <fieldset className="shop-size-fit">
       <legend>دوست دارید لباس چطور بنشیند؟</legend>
-      <div className="shop-row">{fits.map((label, i) => <Button key={label} type="button" className="shop-pill"
+      <div>{fits.map((label, i) => <Button key={label} type="button" className="shop-pill"
         variant={fit === i ? "default" : "outline"} aria-pressed={fit === i} onClick={() => { setFit(i); setSize(""); }}>{label}</Button>)}</div>
     </fieldset>
     <Button type="submit" className="shop-pill">محاسبه سایز</Button>
-    {invalid && <p className="shop-error" role="alert">قد را بین ۱۴۰ تا ۲۱۵ و وزن را بین ۳۵ تا ۱۸۰ وارد کنید.</p>}
-    {size && <div className="shop-size-result"><span role="status">سایز پیشنهادی <bdi>{size}</bdi></span>
+    {size && <div className="shop-size-result"><div role="status"><span>سایز پیشنهادی</span><strong><bdi>{size}</bdi></strong></div>
       {onBrowse && <Button type="button" variant="outline" className="shop-pill" onClick={onBrowse}>مشاهده محصولات</Button>}
     </div>}
     <p className="shop-note">سایز تقریبی است. اندازه‌های محصول را پیش از خرید بررسی کنید.</p>
