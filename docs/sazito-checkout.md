@@ -22,7 +22,7 @@ if (result.error) {
 router.push("/checkout");
 ```
 
-پیاده‌سازی پروژه کنترل تعداد، وضعیت در حال ارسال و نمایش خطا را هم دارد. [دکمهٔ افزودن به سبد](../app/product-details.tsx) · [صفحهٔ تسویه‌حساب](../app/checkout/screen.tsx)
+پیاده‌سازی پروژه کنترل تعداد، وضعیت در حال ارسال و نمایش خطا را هم دارد. [دکمهٔ افزودن به سبد](../features/products/product-details.tsx) · [صفحهٔ تسویه‌حساب](../app/checkout/screen.tsx)
 
 ## ۲. تشخیص خطای CORS
 
@@ -45,7 +45,7 @@ curl -i -X OPTIONS 'https://sdk.sazito.com/api/v2/carts' \
 
 ## ۳. انتقال درخواست‌ها از مسیر هم‌مبدأ Next.js
 
-`customFetchApi` یک گزینهٔ رسمی SDK برای جایگزینی `fetch` است. در این پروژه، `CheckoutProvider` با همین گزینه درخواست‌هایی را که SDK برای `sdk.sazito.com` می‌سازد، به `/api/sazito-checkout` روی مبدأ فروشگاه می‌فرستد. برای نمونه، `POST /api/v2/carts` در سمت مرورگر به `POST /api/sazito-checkout/api/v2/carts` تبدیل می‌شود. [تنظیمات SDK](https://developers.sazito.com/docs/getting-started/configuration#fields-all-config-keys) · [کد CheckoutProvider](../app/checkout-provider.tsx)
+`customFetchApi` یک گزینهٔ رسمی SDK برای جایگزینی `fetch` است. در این پروژه، `CheckoutProvider` با همین گزینه درخواست‌هایی را که SDK برای `sdk.sazito.com` می‌سازد، به `/api/sazito-checkout` روی مبدأ فروشگاه می‌فرستد. برای نمونه، `POST /api/v2/carts` در سمت مرورگر به `POST /api/sazito-checkout/api/v2/carts` تبدیل می‌شود. [تنظیمات SDK](https://developers.sazito.com/docs/getting-started/configuration#fields-all-config-keys) · [کد CheckoutProvider](../features/checkout/checkout-provider.tsx)
 
 ```text
 مرورگر → /api/sazito-checkout → https://sdk.sazito.com

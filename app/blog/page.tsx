@@ -1,44 +1,72 @@
+import { DomUtils, parseDocument } from "htmlparser2";
 import type { Metadata } from "next";
 import { io } from "next/cache";
+import Image from "next/image";
 import Link from "next/link";
-import { Suspense } from "react";
-import { ContentFrame, ContentLoading, ContentPagination, ContentUnavailable, readPage } from "../content-frame";
-import { createStorefrontClient } from "../lib/sazito-client";
-import { cmsTitle, contentRequest, getStoreMenu, storefrontHref } from "../lib/storefront-content";
+import { Icon } from "@/components/storefront/product-media";
+import { ContentPagination, readPage } from "@/features/content/content-frame";
+import { createStorefrontClient } from "@/lib/sazito-client";
+import { cmsTitle, contentRequest, getStoreOrigin, storefrontHref, webUrl } from "@/lib/storefront-content";
+import { BlogHeading } from "./blog-heading";
 
 export const metadata: Metadata = { title: "وبلاگ | پالس" };
 const pageSize = 12;
+const dateFormat = new Intl.DateTimeFormat("fa-IR", { dateStyle: "long", timeZone: "Asia/Tehran" });
 
-export default function BlogPage({ searchParams }: PageProps<"/blog">) {
-  return <Suspense fallback={<ContentLoading />}><BlogPosts searchParams={searchParams} /></Suspense>;
-}
-
-async function BlogPosts({ searchParams }: Pick<PageProps<"/blog">, "searchParams">) {
+export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
   await io();
   const client = createStorefrontClient();
-  if (!client) return <ContentFrame><ContentUnavailable /></ContentFrame>;
-
   const page = readPage((await searchParams).page);
-  const [posts, menu] = await Promise.all([
-    client.cms.listBlogPosts({ page, pageSize }, contentRequest).catch(() => undefined),
-    getStoreMenu(client),
-  ]);
-  if (!Array.isArray(posts?.data?.items)) return <ContentFrame menu={menu}><ContentUnavailable /></ContentFrame>;
+  const posts = await client?.cms.listBlogPosts({ page, pageSize }, contentRequest).catch(() => undefined);
+  if (!Array.isArray(posts?.data?.items)) return <div className="blog-index">
+    <BlogHeading />
+    <div className="blog-state">
+      <h2>دریافت نوشته‌ها ممکن نشد</h2>
+      <p>لطفاً کمی بعد دوباره تلاش کنید.</p>
+      <Link href="/" className="primary-button">بازگشت به فروشگاه</Link>
+    </div>
+  </div>;
 
   const items = posts.data.items.flatMap(post => {
     const href = post.url && storefrontHref(post.url);
     const title = cmsTitle(post);
-    return post.enabled !== false && title && href ? [{ title, href }] : [];
+    if (post.enabled === false || !title || !href) return [];
+    const text = excerpt(post.summary) || excerpt(post.content);
+    const cover = webUrl(post.image?.url, getStoreOrigin())?.href;
+    const date = new Date(post.createdAt);
+    return [{ title, href, text, cover, date: Number.isFinite(date.getTime()) ? date : undefined }];
   });
   const lastPage = Math.ceil(posts.data.total / (posts.data.pageSize || pageSize));
 
-  return <ContentFrame menu={menu}>
-    <h1>وبلاگ</h1>
-    {items.length ? <ul className="storefront-grid blog-grid">
-      {items.map(({ title, href }) => <li key={href}>
-        <h2><Link href={href}>{title}</Link></h2>
-      </li>)}
-    </ul> : <p>نوشته‌ای برای نمایش در این صفحه وجود ندارد.</p>}
+  return <div className="blog-index">
+    <BlogHeading />
+    {items.length ? <ul className="blog-post-list" aria-label="نوشته‌های وبلاگ">
+      {items.map(({ title, href, text, cover, date }, index) => {
+        const titleId = `blog-post-title-${index}`;
+        return <li key={href}><article>
+          <Link className="blog-post-card" href={href} aria-labelledby={titleId}>
+            {cover && <div className="blog-post-cover">
+              <Image src={cover} alt="" fill unoptimized sizes="(max-width: 600px) 100vw, 260px" />
+            </div>}
+            <div className="blog-post-body">
+              {date && <time dateTime={date.toISOString()}>{dateFormat.format(date)}</time>}
+              <h2 id={titleId}><bdi>{title}</bdi></h2>
+              {text && <p>{text}</p>}
+              <span className="blog-post-action" aria-hidden="true">خواندن نوشته<Icon name="arrow" size={18} /></span>
+            </div>
+          </Link>
+        </article></li>;
+      })}
+    </ul> : <div className="blog-state"><p>نوشته‌ای برای نمایش در این صفحه وجود ندارد.</p></div>}
     <ContentPagination path="/blog" page={page} lastPage={lastPage} />
-  </ContentFrame>;
+  </div>;
+}
+
+function excerpt(html?: string) {
+  if (!html) return "";
+  const { children } = parseDocument(html);
+  const text = children.map(node => DomUtils.innerText(node)).join(" ").replace(/\s+/gu, " ").trim();
+  if (text.length <= 180) return text;
+  const start = text.slice(0, 180);
+  return `${start.replace(/\s+\S*$/u, "") || start}…`;
 }

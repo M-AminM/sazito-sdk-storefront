@@ -2,12 +2,13 @@ import { io } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
-import { CmsContent } from "../cms-content";
-import { ContentFrame, ContentLoading, ContentPagination, ContentUnavailable, readPage } from "../content-frame";
-import { localProductHref } from "../lib/product-links";
-import { createStorefrontClient } from "../lib/sazito-client";
-import { cmsTitle, contentRequest, getStoreMenu, getStoreOrigin, storefrontPath, webUrl } from "../lib/storefront-content";
-import { ProductPhoto } from "../ui";
+import { CmsContent } from "@/features/content/cms-content";
+import { RelatedProducts } from "@/features/content/related-products";
+import { ContentFrame, ContentLoading, ContentPagination, ContentUnavailable, readPage } from "@/features/content/content-frame";
+import { localProductHref } from "@/lib/product-links";
+import { createStorefrontClient } from "@/lib/sazito-client";
+import { cmsTitle, contentRequest, getStoreMenu, getStoreOrigin, storefrontPath, webUrl } from "@/lib/storefront-content";
+import { ProductPhoto } from "@/components/storefront/product-media";
 
 type Props = PageProps<"/[...storefront]">;
 
@@ -23,8 +24,9 @@ async function StorefrontEntity({ params, searchParams }: Props) {
   const path = storefrontPath(storefront);
   const client = createStorefrontClient();
   if (!client) return <ContentFrame><ContentUnavailable /></ContentFrame>;
+  const request = storefront[0] === "blog" ? { ...contentRequest, timeout: 8000, retries: 1 } : contentRequest;
   const [result, menu] = await Promise.all([
-    client.entityRoutes.resolve(path, contentRequest).catch(() => undefined),
+    client.entityRoutes.resolve(path, request).catch(() => undefined),
     getStoreMenu(client),
   ]);
 
@@ -68,11 +70,14 @@ async function StorefrontEntity({ params, searchParams }: Props) {
   const isBlog = route.entityType === "blog_page" || route.entity.cmsPageType === "blog";
   const page = route.entity;
   const base = webUrl(path, getStoreOrigin())?.href;
+  const title = cmsTitle(page) || (isBlog ? "نوشتهٔ وبلاگ" : "صفحهٔ محتوایی");
+  const html = page.content || page.summary || "";
   return <ContentFrame menu={menu}>
     <article className="cms-article">
       {isBlog && <Link className="content-back" href="/blog">همهٔ نوشته‌ها</Link>}
-      <h1>{cmsTitle(page) || (isBlog ? "نوشتهٔ وبلاگ" : "صفحهٔ محتوایی")}</h1>
-      <CmsContent html={page.content || page.summary || ""} base={base} />
+      <h1>{title}</h1>
+      <CmsContent html={html} base={base} />
+      {isBlog && <Suspense fallback={null}><RelatedProducts client={client} title={title} html={html} base={base} /></Suspense>}
     </article>
   </ContentFrame>;
 }

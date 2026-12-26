@@ -2,14 +2,23 @@
 
 The UI structure is inspired by the user-provided Gymshark storefront reference. The shop uses its own logo mark, Persian copy, and live Sazito products.
 
-- `track-campaign-hero.webp`: homepage banner generated using the built-in image generation tool and encoded as WebP with Sharp.
+- `slider-running.webp`, `slider-strength.webp`, and `slider-everyday-men.webp`: homepage slider photographs generated using the built-in image generation tool and encoded as WebP with Sharp.
 - `collection-training.webp`, `collection-everyday.webp`, `collection-new.webp`, and `collection-offers.webp`: collection card photographs generated using the built-in image generation tool and encoded as WebP with Sharp.
 - `training-campaign.webp`: gym campaign image generated using the built-in image generation tool, encoded as WebP with Sharp.
 - `everyday-training.jpg`: editorial photo from Unsplash (`photo-1538805060514-97d9cc17730c`), stored in this project at `public/images/everyday-training.jpg`.
 
-## Homepage banner generation prompt
+## Homepage slider generation prompts
 
-> Create a brand-new photorealistic sportswear campaign photograph for a Persian fitness shop homepage hero. It will be displayed as a very wide 8:3 banner on desktop with existing white Persian typography over the lower RIGHT, and cropped tightly around the main athlete for a 4:5 mobile hero. Compose for both crops: one adult athletic woman, moving purposefully along an outdoor running track, wearing an unbranded deep brick-red technical zip training jacket and graphite athletic pants. Show her clearly from head to upper thigh, eyes and full head visible, with plenty of headroom within the center horizontal 65% so an 8:3 center crop never cuts off her face. Place her face at approximately x=35%, y=34%; keep her entire pose within the left half, no other people. Show a natural energetic stride, gaze slightly right, relaxed natural expression, realistic texture and hands. Architectural charcoal concrete stadium wall in background with soft warm dawn side light and subtle muted red track lanes visible at lower left. Keep the entire right 45% an uncluttered charcoal-slate surface, especially the lower right, for white HTML text, with crisp separation from the lit athlete. Premium editorial photography, warm atmospheric highlights, clean contrasted tones, modern visual rhythm, true-to-life fabric detail, no gym machines. Deliver a very wide panoramic frame, nothing clipped at the top, no text, no typography, no watermark, no logos.
+Shared prompt:
+
+> Create a single original photorealistic sportswear campaign photograph for a Persian athletic shop’s homepage carousel. Extra-wide landscape with a 2.67:1 center crop in mind and an alternate 4:5 crop centered at 32% of image width. Keep the primary face and torso together near x=32%, face near the upper third, with generous headroom. Keep the entire right half visually quiet and fairly dark for white HTML text, and keep the bottom of the mobile crop suitable for text. High-end candid editorial photography, believable anatomy, tactile fabrics, grounded muted colors. Unbranded apparel. No typography, letters, logos, watermarks, frames, or collage.
+
+- Running: Outdoor speed campaign. A young adult woman in a burnt-coral lightweight shell and charcoal running tights takes a powerful mid-stride step on a wet track at dawn, in profile facing the right. Muted cobalt stadium wall, cool blue-hour ambient light with a faint copper rim light, track lane geometry near the floor. Editorial still with a crisp face and soft atmospheric distance.
+- Strength: Strength training campaign. An adult male athlete with short dark hair wearing a deep forest-green oversized training tee and dark shorts, tightening a plain lifting wrist wrap between sets beside a squat rack. Modern graphite gym, directional warm window light from the far left, slightly hazy charcoal concrete on the right, authentic unposed expression, upper-body emphasis.
+
+Everyday slide prompt:
+
+> Create a single new photorealistic men’s athleisure campaign photo for a Persian sportswear storefront’s everyday homepage slide. Extra-wide 8:3 banner, ideally 2048 × 768. An adult man with dark slightly wavy hair and short stubble is walking casually through an understated ribbed-concrete pedestrian arcade, wearing an unbranded warm stone-gray hoodie and deep espresso joggers, carrying a plain black sports duffel in one hand. Relaxed everyday look, visibly different from a gym workout. Frame from his head to upper thigh, face near x=31% and y=23%, generous headroom. The man and bag dominate the left third and remain legible in a mobile 4:5 crop centered at x=32%. The entire right half is dark quiet charcoal architectural shadow for a white Persian headline and controls overlaid by the site. Soft amber late-afternoon light catches the left columns and fabric. Tasteful photographic ad with realistic hands, clothing texture, and natural expression. No text, logo, signage, borders, watermark, or collage.
 
 ## Collection card generation prompts
 

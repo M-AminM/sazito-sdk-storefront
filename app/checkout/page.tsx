@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
-import { getStoreMenu } from "../lib/storefront-content";
-import { StoreHeader } from "../store-chrome";
+import { getStoreMenu } from "@/lib/storefront-content";
+import { StoreHeader } from "@/components/storefront/store-chrome";
 import type { Metadata } from "next";
 import "@sazito/checkout/styles.css";
 import { CheckoutScreen } from "./screen";

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { CheckoutProvider } from "./checkout-provider";
+import { CheckoutProvider } from "@/features/checkout/checkout-provider";
+import { StoreThemeProvider } from "@/components/storefront/theme-provider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -8,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
-  return <html lang="fa" dir="rtl"><body>
-    <CheckoutProvider domain={process.env.SAZITO_STORE_DOMAIN?.trim()}>{children}</CheckoutProvider>
+  return <html lang="fa" dir="rtl" data-scroll-behavior="smooth" suppressHydrationWarning><body>
+    <StoreThemeProvider><CheckoutProvider domain={process.env.SAZITO_STORE_DOMAIN?.trim()}>{children}</CheckoutProvider></StoreThemeProvider>
   </body></html>;
 }

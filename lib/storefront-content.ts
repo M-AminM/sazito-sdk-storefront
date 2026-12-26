@@ -47,8 +47,11 @@ export function storefrontHref(value: string, base?: string) {
   if (url.hostname !== webUrl(storeOrigin)?.hostname) return url.href;
   // A double slash at the start of a URL would send the browser to another host.
   const path = url.pathname.replace(/^\/+/, "/");
-  const local = path.startsWith("/product/") ? localProductHref(path) : path;
-  return local ? `${local}${url.search}${url.hash}` : undefined;
+  if (path.startsWith("/product/")) {
+    return localProductHref(path, { search: url.search, hash: url.hash || undefined });
+  }
+  const hash = url.hash || (path.startsWith("/products/") ? "#top" : "");
+  return `${path}${url.search}${hash}`;
 }
 
 export async function getStoreMenu(client = createStorefrontClient()): Promise<MenuItem[]> {

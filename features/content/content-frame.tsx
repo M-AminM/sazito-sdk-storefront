@@ -1,11 +1,11 @@
 import type { MenuItem } from "@sazito/client-sdk";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { StoreFooter, StoreHeader } from "./store-chrome";
+import { StoreFooter, StoreHeader } from "@/components/storefront/store-chrome";
 
-export function ContentFrame({ menu, children }: { menu?: MenuItem[]; children: ReactNode }) {
+export function ContentFrame({ menu, header, children }: { menu?: MenuItem[]; header?: ReactNode; children: ReactNode }) {
   return <>
-    <StoreHeader menu={menu} />
+    {header ?? <StoreHeader menu={menu} />}
     <main className="shell storefront-content">{children}</main>
     <StoreFooter />
   </>;

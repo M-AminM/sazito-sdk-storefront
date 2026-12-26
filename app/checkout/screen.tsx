@@ -3,15 +3,17 @@
 import { SazitoCheckoutPage } from "@sazito/checkout/next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { useCheckoutClient } from "../checkout-provider";
-import { StoreFooter } from "../store-chrome";
+import { useCheckoutClient } from "@/features/checkout/checkout-provider";
+import { StoreFooter } from "@/components/storefront/store-chrome";
 
 export function CheckoutScreen({ header }: { header: ReactNode }) {
   const client = useCheckoutClient();
   return <>
     {header}
     {client ? <SazitoCheckoutPage
-      getOrderDetailsUrl={() => null}
+      getOrderDetailsUrl={order => order.orderIdentifier?.trim() && order.id != null
+        ? `/orders/${encodeURIComponent(String(order.id))}?identifier=${encodeURIComponent(order.orderIdentifier)}`
+        : null}
       config={{
         locale: "fa",
         continueShoppingUrl: "/#collection",

@@ -1,6 +1,6 @@
-# فروشگاه فارسی با سازیتو
+# پالس | فروشگاه فارسی با سازیتو
 
-A Persian, right-to-left storefront foundation built with Next.js and the official Sazito Client SDK.
+A Persian, right-to-left storefront built with Next.js, shadcn/ui, and the official Sazito Client SDK.
 
 ## Run locally
 
@@ -31,9 +31,11 @@ SAZITO_STORE_DOMAIN=your-store.sazito.com
 # SAZITO_CHECKOUT_ORIGIN=https://shop.example.com
 # Optional, if your storefront requires a key:
 # SAZITO_API_KEY=your-api-key
+# Optional URL for your hosted newsletter signup form:
+# STOREFRONT_NEWSLETTER_URL=https://example.com/subscribe
 ```
 
-Catalog reads and payment callback verification run on the server. The browser checkout uses the public store hostname and retains the shopper's guest cart through the SDK. API keys stay on the server. The homepage requests up to 100 recent products and displays enabled listings. Search, sorting, availability, discounts, and favorites operate on the loaded products. Larger catalogs link to the original store to browse the full collection.
+Catalog reads and payment callback verification run on the server. The browser checkout uses the public store hostname and retains the shopper's guest cart through the SDK. API keys stay on the server. The homepage loads recent products for the initial shelf and shopping tools. The catalog paginates through Sazito, and search, category, price, stock, discount, sorting, and favorites can reach products beyond the initial batch.
 
 Without a store domain, the homepage displays a Persian configuration error. If Sazito fails to respond, the storefront shows a Persian error state.
 
@@ -48,15 +50,28 @@ Without a store domain, the homepage displays a Persian configuration error. If 
 - Local Persian product pages at `/products/[...path]`, with an image gallery, variant selection, stock and pricing, descriptions, and specifications.
 - Loading, empty, missing-image, and API error states.
 
+## Product reviews
+
+Product pages show the reviews published by Sazito, including ratings and review photos. When both Tajrobe review flags are enabled in Sazito, the order details page opens the official hosted review form for that order. See the [Sazito feedback guide](https://developers.sazito.com/docs/api-reference/feedbacks).
+
 ## Checkout
 
-An available Sazito variant can be added to the guest cart from its product page. `/checkout` uses the official `@sazito/checkout` component for cart review, shipping, payment, and order confirmation. The SDK's `customFetchApi` sends checkout requests to the same-origin `/api/sazito-checkout` handler. That handler forwards supported checkout operations to Sazito with the configured store domain and optional server-side key. The Sazito handlers at `/checkout/[...callback]` verify `GET` and `POST` returns from payment gateways.
+An available Sazito variant can be added to the guest cart from its product page. `/checkout` uses the official `@sazito/checkout` component for cart review, shipping, payment, and order confirmation. The SDK's `customFetchApi` sends checkout requests to the same-origin `/api/sazito-checkout` handler. That handler forwards supported checkout operations to Sazito with the configured store domain and optional server-side key. The Sazito handlers at `/checkout/[...callback]` verify `GET` and `POST` returns from payment gateways. Checkout results link to `/orders/[id]` when Sazito returns an order identifier. The order page passes both values to Sazito on the server and serves order information with no caching or indexing.
 
 Products that require a product form or booking use their original Sazito page. To test a real checkout, use an enabled Sazito variant with stock, configure your store's shipping and payment methods, and use an HTTPS storefront address reachable by the gateway for the payment return. See the [Sazito checkout guide](https://developers.sazito.com/docs/guides/checkout).
 
 See the [Persian checkout integration guide](docs/sazito-checkout.md) for the guest cart flow, CORS troubleshooting, server transport, and deployment checks.
 
-The homepage follows a campaign-led retail layout with a compact navigation header and expandable shop menu, a wide campaign banner, horizontal product shelves with optional filters, four collection tiles, a second campaign banner, tabbed shopping guides, and a white multi-column footer. The product details page retains its gallery and purchase layout. The campaign hero is generated and stored locally; the secondary campaign photo is bundled from Unsplash. Sample product photos load from Unsplash. Live product images come from your store. Vazirmatn is licensed under the SIL Open Font License (see `public/fonts/OFL.txt`).
+The Pulse storefront includes a photographic campaign carousel, light and dark themes, a style quiz, a size finder, outfit and gym bag builders, and swipe-to-save browsing. The shopping tools use live products and ask shoppers to select actual purchasable variants. The size finder gives an approximate recommendation. Newsletter signup links to a hosted form when `STOREFRONT_NEWSLETTER_URL` is configured.
+
+## Project structure
+
+- `app/` contains Next.js routes, layouts, and route handlers.
+- `components/ui/` contains shadcn primitives. Add components with `npx shadcn add <component>`.
+- `components/storefront/` contains the storefront header, footer, theme provider, and shared product media.
+- `features/` contains the catalog, product details, storefront content, and checkout integration.
+- `lib/` contains the server-side Sazito access and shared utilities.
+- `styles/` contains the shared storefront styles, shopping tools, and dark mode. Vazirmatn is hosted locally under the SIL Open Font License.
 
 ## Checks
 
@@ -64,8 +79,6 @@ The homepage follows a campaign-led retail layout with a compact navigation head
 npm run lint
 npm run build
 ```
-
-The storefront uses native CSS, so the Tailwind Turbopack loader is not required.
 
 ## References
 

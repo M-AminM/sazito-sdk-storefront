@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ContentFrame } from "./content-frame";
+import { ContentFrame } from "@/features/content/content-frame";
 
 export default function NotFound() {
   return <ContentFrame>

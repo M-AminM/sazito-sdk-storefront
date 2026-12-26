@@ -1,6 +1,6 @@
 import { parseDocument } from "htmlparser2";
 import { createElement, type ReactNode } from "react";
-import { storefrontHref, webUrl } from "./lib/storefront-content";
+import { storefrontHref, webUrl } from "@/lib/storefront-content";
 
 type HtmlNode = ReturnType<typeof parseDocument>["children"][number];
 
