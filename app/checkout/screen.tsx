@@ -1,8 +1,8 @@
 "use client";
 
-import { SazitoCheckoutPage } from "@sazito/checkout/next";
+import { Button as CheckoutButton, SazitoCheckoutPage, useCheckout, type RenderButtonProps } from "@sazito/checkout/next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useCheckoutClient } from "@/features/checkout/checkout-provider";
 import { StoreFooter } from "@/components/storefront/store-chrome";
 
@@ -11,6 +11,7 @@ export function CheckoutScreen({ header }: { header: ReactNode }) {
   return <>
     {header}
     {client ? <SazitoCheckoutPage
+      renderNextButton={props => <CheckoutNextButton {...props} />}
       getOrderDetailsUrl={order => order.orderIdentifier?.trim() && order.id != null
         ? `/orders/${encodeURIComponent(String(order.id))}?identifier=${encodeURIComponent(order.orderIdentifier)}`
         : null}
@@ -32,4 +33,18 @@ export function CheckoutScreen({ header }: { header: ReactNode }) {
     </main>}
     <StoreFooter />
   </>;
+}
+
+function CheckoutNextButton({ loading, disabled, onClick, children }: RenderButtonProps) {
+  const { state } = useCheckout();
+  const hintId = useId();
+  const noMethods = state.step === "payment" && !loading && state.paymentMethods.length === 0;
+  const button = <CheckoutButton className="szc-footer__next" loading={loading} disabled={disabled}
+    onClick={onClick} aria-describedby={noMethods ? hintId : undefined}>{children}</CheckoutButton>;
+
+  if (!noMethods) return button;
+  return <div className="checkout-payment-unavailable">
+    <p id={hintId} role="status">برای این سفارش روش پرداختی در دسترس نیست. لطفاً با پشتیبانی فروشگاه تماس بگیرید.</p>
+    {button}
+  </div>;
 }

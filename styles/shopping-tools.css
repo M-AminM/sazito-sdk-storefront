@@ -241,6 +241,9 @@ a.store-search-result:hover { border-color: var(--muted); background: var(--soft
 .detail-policies svg { flex: 0 0 18px; height: 18px; margin-block-start: 4px; color: var(--muted); }
 .detail-policies a { font-size: 14px; font-weight: 750; text-decoration: underline; text-underline-offset: 3px; }
 .detail-policies p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+.checkout-payment-unavailable { min-inline-size: 0; }
+.checkout-payment-unavailable p { margin: 0 0 8px; color: var(--szc-muted-fg); font-size: 13px; line-height: 1.65; }
+.checkout-payment-unavailable .szc-footer__next { inline-size: 100%; }
 .mobile-purchase-bar { display: none; }
 @media (max-width: 600px) {
   .detail-main:has(.mobile-purchase-bar) + .site-footer { padding-block-end: calc(80px + env(safe-area-inset-bottom)); }
